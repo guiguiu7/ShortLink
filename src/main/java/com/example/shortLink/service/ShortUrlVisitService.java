@@ -10,5 +10,5 @@ import com.example.shortLink.mapper.ShortUrlVisitMapper;
  */
 public interface ShortUrlVisitService {
 
-    void recordVisit(String shortCode, String ip, String ua, String referer);
+    void recordVisit(String shortCode, String ip, String ua, String channel);
 }

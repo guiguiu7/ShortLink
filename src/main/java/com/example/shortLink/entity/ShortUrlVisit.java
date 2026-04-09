@@ -18,11 +18,9 @@ public class ShortUrlVisit {
     private String shortCode;
     private String ip;
     private String city;
-    private String userAgent;
     private String browser;
     private String os;
     private String device;
-    private String referer;
     private String channel;
     private LocalDateTime createTime;
 }

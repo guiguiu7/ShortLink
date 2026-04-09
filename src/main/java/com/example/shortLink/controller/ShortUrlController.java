@@ -1,5 +1,6 @@
 package com.example.shortLink.controller;
 
+import com.example.shortLink.entity.ShortUrl;
 import com.example.shortLink.service.ShortUrlService;
 import com.example.shortLink.service.ShortUrlVisitService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,8 +21,8 @@ public class ShortUrlController {
 
     // 创建短链接
     @PostMapping("/short/create")
-    public String create(@RequestParam String longUrl) {
-        String code = shortUrlService.createShortUrl(longUrl);
+    public String create(@RequestParam String longUrl, @RequestParam String channel) {
+        String code = shortUrlService.createShortUrl(longUrl, channel);
         return "http://localhost:8080/" + code;
     }
 
@@ -29,8 +30,8 @@ public class ShortUrlController {
     @GetMapping("/{shortCode}")
     public void redirect(@PathVariable String shortCode, HttpServletRequest request,
                          HttpServletResponse response) throws Exception {
-        String longUrl = shortUrlService.getLongUrl(shortCode);
-        if (longUrl == null) {
+        ShortUrl shortUrl = shortUrlService.getLongUrl(shortCode);
+        if (shortUrl == null) {
             response.sendError(404);
             return;
         }
@@ -38,12 +39,11 @@ public class ShortUrlController {
         // ========== 统计核心 ==========
         String ip = getClientIp(request);
         String ua = request.getHeader("User-Agent");
-        String referer = request.getHeader("Referer");
 
         // 异步记录访问（不影响跳转）
-        shortUrlVisitService.recordVisit(shortCode, ip, ua, referer);
+        shortUrlVisitService.recordVisit(shortCode, ip, ua, shortUrl.getChannel());
 
-        response.sendRedirect(longUrl);
+        response.sendRedirect(shortUrl.getLongUrl());
     }
 
     // 获取真实IP

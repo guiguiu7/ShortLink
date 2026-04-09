@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -28,44 +30,59 @@ public class ShortUrlServiceImpl implements ShortUrlService {
     private static final String REDIS_PREFIX = "short:";
 
     @Override
-    public String createShortUrl(String longUrl) {
+    public String createShortUrl(String longUrl, String channel) {
         // 生成雪花ID
         long id = snowFlakeUtil.nextId();
         // 转62进制
         String shortCode = Base62Util.encode(id);
 
+        String key = REDIS_PREFIX + shortCode;
+
         // 入库
         ShortUrl shortUrl = new ShortUrl();
         shortUrl.setShortCode(shortCode);
         shortUrl.setLongUrl(longUrl);
+        shortUrl.setChannel(channel);
         shortUrlMapper.insert(shortUrl);
 
         // 存入Redis
-        redisTemplate.opsForValue().set(REDIS_PREFIX + shortCode, longUrl, 7, TimeUnit.DAYS);
+        shortUrlToRedis(key, shortUrl);
 
         return shortCode;
     }
 
     @Override
-    public String getLongUrl(String shortCode) {
-        // 先查Redis
+    public ShortUrl getLongUrl(String shortCode) {
         String key = REDIS_PREFIX + shortCode;
-        String longUrl = redisTemplate.opsForValue().get(key);
-        if (longUrl != null) {
-            return longUrl;
+
+        // 1. 命中缓存 (Hash 操作)
+        Map<Object, Object> entries = redisTemplate.opsForHash().entries(key);
+        if (!entries.isEmpty()) {
+            ShortUrl shortUrl = new ShortUrl();
+            shortUrl.setLongUrl((String) entries.get("longUrl"));
+            shortUrl.setChannel((String) entries.get("channel"));
+            return shortUrl;
         }
 
-        // 查数据库
-        ShortUrl shortUrl = shortUrlMapper.selectOne(
+        // 2. 查数据库
+        ShortUrl dbUrl = shortUrlMapper.selectOne(
                 new LambdaQueryWrapper<ShortUrl>()
                         .eq(ShortUrl::getShortCode, shortCode)
         );
-        if (shortUrl == null) {
-            return null;
-        }
+        if (dbUrl == null) return null;
 
-        // 回写Redis
-        redisTemplate.opsForValue().set(key, shortUrl.getLongUrl(), 7, TimeUnit.DAYS);
-        return shortUrl.getLongUrl();
+        // 3. 回写 Redis (Hash 结构)
+        shortUrlToRedis(key,dbUrl);
+
+        return dbUrl;
+    }
+
+    private void shortUrlToRedis(String key, ShortUrl shortUrl) {
+        Map<String, String> map = new HashMap<>();
+        map.put("longUrl", shortUrl.getLongUrl());
+        map.put("channel", shortUrl.getChannel());
+
+        redisTemplate.opsForHash().putAll(key, map);
+        redisTemplate.expire(key, 7, TimeUnit.DAYS);
     }
 }

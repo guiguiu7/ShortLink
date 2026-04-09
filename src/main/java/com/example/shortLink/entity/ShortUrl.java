@@ -16,6 +16,7 @@ public class ShortUrl {
     private Long id;
     private String shortCode;
     private String longUrl;
+    private String channel;
     private LocalDateTime createTime;
     private Integer visitCount;
 }
