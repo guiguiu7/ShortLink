@@ -1,0 +1,24 @@
+CREATE DATABASE IF NOT EXISTS short_link;
+USE short_link;
+
+CREATE TABLE short_url (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    short_code VARCHAR(32) NOT NULL UNIQUE, -- 短码
+    long_url TEXT NOT NULL,                 -- 长链接
+    `channel` varchar(50) DEFAULT NULL,     -- 渠道
+    create_time DATETIME DEFAULT NOW(),     -- 创建时间
+    visit_count INT DEFAULT 0,              -- 访问次数
+    UNIQUE KEY `idx_code_channel` (`short_code`,`channel`) USING BTREE
+);
+
+CREATE TABLE short_url_visit (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    short_code VARCHAR(64) NOT NULL, -- 短码
+    ip VARCHAR(64),                  -- 访客IP
+    city VARCHAR(64),                -- 城市
+    browser VARCHAR(32),            -- 浏览器：Chrome、Safari、微信
+    os VARCHAR(32),                 -- 系统：Windows、Android、iOS
+    device VARCHAR(32),             -- 设备：PC、Mobile、Tablet
+    channel VARCHAR(32),             -- 渠道：搜索引擎、直接访问、分享链接
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP -- 访问时间
+);
