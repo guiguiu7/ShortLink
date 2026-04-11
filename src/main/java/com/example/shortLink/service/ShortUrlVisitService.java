@@ -1,8 +1,7 @@
 package com.example.shortLink.service;
 
-import com.baomidou.mybatisplus.extension.service.IService;
-import com.example.shortLink.entity.ShortUrlVisit;
-import com.example.shortLink.mapper.ShortUrlVisitMapper;
+import com.example.shortLink.DTO.VisitMetadata;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * @author Gwynliu7
@@ -10,5 +9,5 @@ import com.example.shortLink.mapper.ShortUrlVisitMapper;
  */
 public interface ShortUrlVisitService {
 
-    void recordVisit(String shortCode, String ip, String ua, String channel);
+    void recordVisit(String shortCode, VisitMetadata metadata);
 }

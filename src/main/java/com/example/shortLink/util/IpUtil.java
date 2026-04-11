@@ -1,5 +1,6 @@
 package com.example.shortLink.util;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.lionsoul.ip2region.xdb.Searcher;
 import org.springframework.core.io.ClassPathResource;
 
@@ -39,5 +40,12 @@ public class IpUtil {
         } catch (Exception e) {
             return "未知";
         }
+    }
+
+    // 获取真实IP
+    public static String getClientIp(HttpServletRequest request) {
+        String ip = request.getHeader("X-Forwarded-For");
+        if (ip == null || ip.isBlank()) ip = request.getRemoteAddr();
+        return ip;
     }
 }

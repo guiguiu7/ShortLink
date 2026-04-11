@@ -7,6 +7,7 @@ import com.example.shortLink.entity.ShortUrlVisit;
 import com.example.shortLink.mapper.ShortUrlMapper;
 import com.example.shortLink.service.ShortUrlService;
 import com.example.shortLink.util.Base62Util;
+import com.example.shortLink.util.RedisKeys;
 import com.example.shortLink.util.SnowFlakeUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -27,7 +28,6 @@ public class ShortUrlServiceImpl implements ShortUrlService {
     private final StringRedisTemplate redisTemplate;
     private final SnowFlakeUtil snowFlakeUtil;
 
-    private static final String REDIS_PREFIX = "short:";
 
     @Override
     public String createShortUrl(String longUrl, String channel) {
@@ -36,7 +36,7 @@ public class ShortUrlServiceImpl implements ShortUrlService {
         // 转62进制
         String shortCode = Base62Util.encode(id);
 
-        String key = REDIS_PREFIX + shortCode;
+        String key = RedisKeys.REDIS_PREFIX + shortCode;
 
         // 入库
         ShortUrl shortUrl = new ShortUrl();
@@ -53,7 +53,7 @@ public class ShortUrlServiceImpl implements ShortUrlService {
 
     @Override
     public ShortUrl getLongUrl(String shortCode) {
-        String key = REDIS_PREFIX + shortCode;
+        String key = RedisKeys.REDIS_PREFIX + shortCode;
 
         // 1. 命中缓存 (Hash 操作)
         Map<Object, Object> entries = redisTemplate.opsForHash().entries(key);

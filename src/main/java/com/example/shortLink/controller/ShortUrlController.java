@@ -1,8 +1,11 @@
 package com.example.shortLink.controller;
 
+import com.example.shortLink.DTO.VisitMetadata;
 import com.example.shortLink.entity.ShortUrl;
 import com.example.shortLink.service.ShortUrlService;
+import com.example.shortLink.service.ShortUrlStatsService;
 import com.example.shortLink.service.ShortUrlVisitService;
+import com.example.shortLink.util.IpUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +21,7 @@ public class ShortUrlController {
 
     private final ShortUrlService shortUrlService;
     private final ShortUrlVisitService shortUrlVisitService;
+    private final ShortUrlStatsService shortUrlStatsService;
 
     // 创建短链接
     @PostMapping("/short/create")
@@ -36,20 +40,22 @@ public class ShortUrlController {
             return;
         }
 
-        // ========== 统计核心 ==========
-        String ip = getClientIp(request);
-        String ua = request.getHeader("User-Agent");
+        // 主线程中提取元数据
+        VisitMetadata metadata = VisitMetadata.builder()
+                .ip(IpUtil.getClientIp(request))
+                .userAgent(request.getHeader("User-Agent"))
+                .channel(shortUrl.getChannel())
+                .build();
 
         // 异步记录访问（不影响跳转）
-        shortUrlVisitService.recordVisit(shortCode, ip, ua, shortUrl.getChannel());
+        shortUrlVisitService.recordVisit(shortCode, metadata);
 
         response.sendRedirect(shortUrl.getLongUrl());
     }
 
-    // 获取真实IP
-    private String getClientIp(HttpServletRequest request) {
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip == null || ip.isBlank()) ip = request.getRemoteAddr();
-        return ip;
+
+    @GetMapping("/{shortCode}/getUV")
+    public Long getUV(@PathVariable String shortCode) {
+        return shortUrlStatsService.getRealtimeUV(shortCode);
     }
 }
